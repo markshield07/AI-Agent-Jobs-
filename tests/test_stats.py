@@ -190,3 +190,13 @@ def test_a_model_problem_needs_attention(conn):
     set_model_problem(conn, "`claude` reported an error: Failed to authenticate")
     problem = dashboard_stats(conn, now=NOW)["attention"]["model_problem"]
     assert problem["signed_out"] is True
+
+
+def test_by_source_counts_where_jobs_were_found(conn, history):
+    stats = dashboard_stats(conn, days=30, now=NOW)
+    rows = {r["source"]: r for r in stats["by_source"]}
+    assert sum(r["discovered"] for r in rows.values()) == stats["totals"]["discovered"]
+    assert sum(r["applied"] for r in rows.values()) == stats["totals"]["applied"]
+    assert sum(r["responses"] for r in rows.values()) == stats["totals"]["responses"]
+    for row in rows.values():
+        assert set(row) >= {"discovered", "queued", "applied", "interviews", "response_rate"}
